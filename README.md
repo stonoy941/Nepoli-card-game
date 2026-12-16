@@ -1,22 +1,24 @@
-# Lowball — Call & Show: online edition
+# Nepoli · Call & Show — online multiplayer
 
-## Run on a computer
-1. Extract this ZIP. Install Node.js 18 or newer (a supported LTS release is recommended) from https://nodejs.org/ if needed.
-2. Open a terminal in the extracted folder containing server.js.
-3. Run `node server.js` (no npm install or third-party packages required).
-4. Open http://localhost:3000 in a browser.
-5. Create a room, choose seats and score limit, and share the invite link or room code. Friends must open the same server address; localhost on their device will not work.
-6. Start once friends have joined. Empty seats become AI opponents.
+## Quick local test
+Install Node.js 22 LTS (or a supported newer LTS). Extract all files into one directory. In that directory run `npm start`, then open `http://localhost:3000`. No external npm dependencies are required. Open a second browser or incognito window to join as another player. Run `npm test` for the engine smoke tests.
 
-## Friends on the same Wi-Fi
-Find the host computer's LAN IP address (for example 192.168.1.10). Friends open http://HOST-IP:3000 and enter the room code. Allow incoming connections to port 3000 on your private network if needed. Wi-Fi client isolation may prevent this. Do not share localhost links with friends.
+## Deploy to the internet (Render or any persistent Node.js host)
+1. Create a GitHub repository and upload the extracted files at its root. Keep the artwork source and license files.
+2. At https://dashboard.render.com/ create a Web Service, connect the repository, choose Node runtime, and use build command `npm install` and start command `npm start`. The included `render.yaml` is an optional Blueprint. Select a hosting plan that suits you; a service that sleeps or restarts can lose the room. Use a single instance.
+3. Health check path: `/health`. The server automatically binds to `0.0.0.0` and the platform's `PORT` (3000 locally).
+4. When the service is deployed, share its HTTPS URL. One player creates a room, sets players and rounds, and copies the invite link; friends join with a name. The host starts the match. Empty seats become AI.
+5. Do not deploy as a static HTML site or a stateless serverless function: the authoritative Node process must stay running for rooms and voice signaling.
 
-## Friends in different locations
-Deploy the entire folder to a Node.js-compatible web hosting service with HTTPS and a public URL. Set the start command to `node server.js` (or `npm start`). The server uses the PORT environment variable provided by the host, default 3000. Use one persistent server instance, not a stateless serverless function or multiple replicas. Share the public HTTPS URL with friends, then create a room and share the invite code/link. Hosting fees and limits depend on the provider. No public server is included in this download.
+## Features
+- 2–4 seats; fixed 1–2 × player-count rounds; rotating dealer and first player. Host or upcoming dealer advances the round. Final match ranking is shown only at the end. Scoreboard lists per-round points in fixed seat order, not totals. A tie shares a rank.
+- Discard then draw on every turn, including the first. Single, pair, triple and same-suit consecutive run (3+); no four-of-a-kind. Bluff calls allowed; SHOW only below 10. Failed SHOW penalty +30. Triple-zero bonus −30, negative scores allowed, public warning after two zeros.
+- Responsive unified felt, realistic SVG cards, ascending hand order, dynamic actions, optional public-information Smart Help, female card-specific audio announcements embedded locally. The generic streak warning uses a synthesized female clip.
+- Five draggable nonmodal transparent menus: scores, history, rules, voice and guests. Guests see public information, not hidden cards. Seat exchanges need both parties' consent and take effect in the lobby. The host can return to the lobby after the final round; accepted pending exchanges are then applied. Guests can take open seats, including AI slots, before the next match. Explicitly leaving a live seated game lets AI take over.
+- Separate voice chat and game announcement controls. Microphone only starts after Join voice chat is clicked and permission is granted. Voice chat is peer-to-peer WebRTC (mesh); guests may join as well. HTTPS is required on public hosts (localhost works for local development). Some networks need TURN: set `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL` on the server to a TURN service you control. These client ICE credentials are delivered to room members; use restricted/rotatable credentials, not an administrative secret. Default STUN alone does not guarantee connectivity. Voice media is not stored by the Node server.
 
-## Features and limitations
-- 2–4 seats, all human or mixed human/AI, same rules as original game.
-- Each browser receives its own hand only until showdown. Public discards and scores are synchronized by polling approximately every 650 ms.
-- The host starts the game and advances rounds. The game validates moves on the server; room codes are randomly generated and separate secret session tokens authorize each player.
-- A refresh in the same tab retains the player session. Closing the tab or clearing its session storage may lose the seat. The Leave button exits locally; it does not release a seat. A disconnected player retains their seat; play waits on their turn. No automatic replacement, chat, accounts, or spectator mode.
-- Rooms are in memory and disappear when the server restarts or after 24 hours of inactivity. Use trusted friends; this is a casual prototype, not hardened public production hosting. Use HTTPS for internet play. No public deployment or cross-device visual testing has been performed.
+## Important limits
+Rooms and scores live in process memory. Restart, redeploy, inactivity expiry (24 hours) or scaling to multiple instances can lose/desynchronize rooms. Browser refresh in the same tab retains the session token; closing the tab may lose it. If a player disconnects unexpectedly, their seat remains reserved; the host should avoid starting with absent players. Explicit Leave releases the seat after handing control to AI during a live match. Room codes are invitation codes, not full user accounts. Intended for trusted friends, not an audited public service. Voice chat across real external networks and actual hosting have not been verified. Keep a copy of your offline version separately.
+
+## Included files
+`index.html` client with embedded artwork and voice; `server.js` room API and signaling; `engine.js` authoritative game rules and AI; `package.json`; `test.js`; `render.yaml`; artwork source and credits. See `CARD-ART.txt` for court card artwork attribution and included license files inside the source ZIP.
