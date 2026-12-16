@@ -24,3 +24,14 @@ Rooms and scores live in process memory. Restart, redeploy, inactivity expiry (2
 `index.html` client with embedded artwork and voice; `server.js` room API and signaling; `engine.js` authoritative game rules and AI; `package.json`; `test.js`; `render.yaml`; artwork source and credits. See `CARD-ART.txt` for court card artwork attribution and included license files inside the source ZIP.
 
 Run `node recovery-test.js` for a local API integration test (port 3187). It uses a shorter disconnect grace period for testing.
+
+### Table layout update
+- Default rounds: twice the selected player count; host may select any permitted value.
+- Show/Hide toggles on the entry/recovery PIN and the change-PIN field.
+- Each discard pile is placed on the receiving player’s left as they face the table (counterclockwise order), with cards exactly 85% of the local hand-card width and height. All piles share the same responsive size.
+
+### Ordered rules and floating turn UI update
+- Quick Rules are now shown as an ordered step-by-step list for easier reading.
+- The Smart Help suggestion popup and the discard action popup now float over the table with about 50% transparency.
+- These turn popups no longer resize the felt or shrink the table.
+- On wide screens, the suggestion popup appears to the right of the active player area. On taller or square screens, it appears above the discard popup.
