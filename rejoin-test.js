@@ -1,0 +1,9 @@
+'use strict';
+const assert=require('node:assert/strict'),{spawn}=require('node:child_process');
+const child=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:'3191',RECONNECT_GRACE_MS:'2400',TURN_INACTIVITY_MS:'1200'},stdio:['ignore','pipe','inherit']});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function api(path,b){const r=await fetch('http://127.0.0.1:3191/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return {status:r.status,...await r.json()}}
+(async()=>{try{await new Promise(r=>child.stdout.once('data',r));const a=await api('create',{name:'Alice',count:2,pin:'9876'}),A={room:a.room,token:a.token};await api('start',A);
+let s;for(let j=0;j<5;j++){await wait(350);s=await api('state',A)}assert(s.members[0].inactive);assert(!s.game.players[0].human);assert.equal((await api('rejoin',A)).status,200);s=await api('state',A);assert(!s.members[0].inactive);assert(s.game.players[0].human);assert.equal(s.me,0);
+for(let j=0;j<12;j++){await wait(350);s=await api('state',A);if(s.members[0].inactive)break}assert(s.members[0].inactive);await wait(2700);s=await api('state',A);assert(!s.members[0].inactive);assert(s.game.players[0].human);
+for(let j=0;j<12;j++){await wait(350);s=await api('state',A);if(s.members[0].inactive)break}assert(s.members[0].inactive);await wait(2700);const r=await api('recover',{room:a.room,name:'Alice',pin:'9876'});assert.equal(r.status,200);assert.notEqual(r.token,A.token);s=await api('state',{room:a.room,token:r.token});assert.equal(s.me,0);assert(!s.members[0].inactive);assert(s.game.players[0].human);assert.equal((await api('state',A)).status,403);console.log('PASS: inactive polling does not reclaim seat; explicit saved-token rejoin, actual reconnect and PIN recovery all restore human control.');}finally{child.kill()}})().catch(e=>{console.error(e);process.exitCode=1});

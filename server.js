@@ -10,7 +10,7 @@ function pinValue(v){if(typeof v!=='string'||!/^\d{4,8}$/.test(v))fail('Recovery
 function setPin(m,v){const pin=pinValue(v);m.pinSalt=crypto.randomBytes(16).toString('hex');m.pinHash=crypto.scryptSync(pin,m.pinSalt,32);m.attempts=[];}
 function member(n,seat,host=false,pin='1234'){const m={name:name(n),token:token(),id:id(),seat,host,voice:0,signals:[],last:Date.now(),disconnected:false,inactive:false};setPin(m,pin);return m}
 function effectiveHost(r){return r.members.find(m=>m.host&&online(m))||r.members.find(online)||r.members.find(m=>m.host)}
-function touch(r,m){r.last=m.last=Date.now();if(m.disconnected){m.disconnected=false;if(r.game&&m.seat>=0){r.game.setHuman(m.seat,!m.inactive);r.game.notice(m.name+' reconnected.');}}}
+function touch(r,m){const returned=m.disconnected||!online(m);r.last=m.last=Date.now();if(returned){m.disconnected=false;m.inactive=false;if(r.game&&m.seat>=0&&!r.game.snapshot(m.seat).ended){if(r.turnClock?.seat===m.seat)r.turnClock=null;r.game.setHuman(m.seat,true);r.game.notice(m.name+' reconnected.');}}}
 // Count only time awaiting a human game action, never background polling.
 function updateTurnClock(r){
  if(!r.game){r.turnClock=null;return;}
@@ -43,6 +43,7 @@ if(action==='recover'){
  m.token=token();m.voice=0;m.signals=[];m.attempts=[];touch(r,m);return {room:b.room,token:m.token};
 }
 const m=r.members.find(m=>m.token===b.token);if(!m)fail('Invalid session',403);touch(r,m);enforceTurnClock(r);const i=m.seat,host=effectiveHost(r)===m;
+if(action==='rejoin'){if(r.game&&i>=0&&!r.game.snapshot(i).ended&&m.inactive){m.inactive=false;r.game.setHuman(i,true);r.game.notice(m.name+' rejoined and resumed play.');updateTurnClock(r)}return {ok:true}}
 if(action==='resume'){if(!r.game||i<0||r.game.snapshot(i).ended||!m.inactive)fail('No inactive seat to resume');m.inactive=false;r.game.setHuman(i,true);r.game.notice(m.name+' resumed play.');updateTurnClock(r);return {ok:true}}
 if(action==='changePin'){setPin(m,b.pin);return {ok:true}}
 if(action==='state')return {self:m.id,me:i,host,count:r.count,roundLimit:r.roundLimit,matchId:r.matchId,iceServers,members:r.members.map(m=>({name:m.name,host:effectiveHost(r)===m,seat:m.seat,id:m.id,online:online(m),ai:(m.disconnected||m.inactive)&&m.seat>=0,inactive:m.inactive&&m.seat>=0,voice:Date.now()-m.voice<12000})),requests:r.requests.filter(q=>q.from===m.id||q.to===m.id).map(q=>({...q,fromName:r.members.find(x=>x.id===q.from)?.name,toName:r.members.find(x=>x.id===q.to)?.name})),turnRemainingMs:r.turnClock?Math.max(0,r.turnClock.deadline-Date.now()):null,game:r.game?.snapshot(i)||null};

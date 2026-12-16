@@ -39,9 +39,7 @@ Run `node recovery-test.js` for a local API integration test (port 3187). It use
 ### Turn inactivity
 A connected human has 60 seconds to make each required game action (discard, draw, SHOW or cancel). Valid actions start a fresh deadline for the next action. Polling, selection and voice traffic do not extend it. The server switches the seat to AI when the deadline expires; the player can reclaim it with Resume play. Other players are not timed while waiting for their turns. The existing 15-second disconnection recovery remains separate. The round transition rules are unchanged. Run `node inactivity-test.js` for accelerated integration tests.
 
-
-### Latest approved UI additions
-- Horizontal Smart Help suggestion bar.
-- Combined turn-action flow with support for animated discard/draw interactions.
-- Face-up draw choices from discarded cards in the action area.
-- Newly drawn card highlight so the active player can identify the arriving card easily.
+### Animation and automatic rejoin correction
+Use the horizontal action bar to discard, CALL, and draw. The draw options show the blind deck and actual available face-up cards. The table copies are display-only. Draw controls activate only after a valid discard. Cards slide from the original table position to their destination; the latest drawn card has a private blue NEW label until the next turn begins. Reduced-motion preferences are respected.
+After 60 seconds of inactivity, AI takes over; Resume play restores control in the same open page. Reopening the game with the stored room/session token explicitly reclaims an inactive seat; a real disconnection/reconnection or authenticated PIN recovery also clears the inactivity flag. Normal background polling does not reclaim an inactive seat. The room must still exist.
+Run `node rejoin-test.js` to verify the three recovery paths. Replace both index.html and server.js together. A redeploy resets in-memory rooms, so create a new room to test.
