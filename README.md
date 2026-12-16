@@ -35,3 +35,6 @@ Run `node recovery-test.js` for a local API integration test (port 3187). It use
 - The Smart Help suggestion popup and the discard action popup now float over the table with about 50% transparency.
 - These turn popups no longer resize the felt or shrink the table.
 - On wide screens, the suggestion popup appears to the right of the active player area. On taller or square screens, it appears above the discard popup.
+
+### Turn inactivity
+A connected human has 60 seconds to make each required game action (discard, draw, SHOW or cancel). Valid actions start a fresh deadline for the next action. Polling, selection and voice traffic do not extend it. The server switches the seat to AI when the deadline expires; the player can reclaim it with Resume play. Other players are not timed while waiting for their turns. The existing 15-second disconnection recovery remains separate. The round transition rules are unchanged. Run `node inactivity-test.js` for accelerated integration tests.
