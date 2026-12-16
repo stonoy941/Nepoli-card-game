@@ -38,3 +38,10 @@ Run `node recovery-test.js` for a local API integration test (port 3187). It use
 
 ### Turn inactivity
 A connected human has 60 seconds to make each required game action (discard, draw, SHOW or cancel). Valid actions start a fresh deadline for the next action. Polling, selection and voice traffic do not extend it. The server switches the seat to AI when the deadline expires; the player can reclaim it with Resume play. Other players are not timed while waiting for their turns. The existing 15-second disconnection recovery remains separate. The round transition rules are unchanged. Run `node inactivity-test.js` for accelerated integration tests.
+
+
+### Latest approved UI additions
+- Horizontal Smart Help suggestion bar.
+- Combined turn-action flow with support for animated discard/draw interactions.
+- Face-up draw choices from discarded cards in the action area.
+- Newly drawn card highlight so the active player can identify the arriving card easily.
